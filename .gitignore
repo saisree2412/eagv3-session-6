@@ -1,0 +1,18 @@
+# Durable agent state — MUST be excluded so attempts start clean.
+state/
+
+# MCP server runtime artifacts
+sandbox/
+usage.json
+
+# Secrets
+.env
+
+# Python / uv  (commit uv.lock; ignore the venv)
+.venv/
+__pycache__/
+*.pyc
+.uv/
+
+# OS
+.DS_Store

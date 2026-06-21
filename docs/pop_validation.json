@@ -1,0 +1,306 @@
+{
+  "generated_from": "schemas.py",
+  "note": "JSON Schemas are produced by pydantic model_json_schema(); examples are model_dump() of instances that passed model_validate.",
+  "schemas": {
+    "RememberResult": {
+      "description": "Output of Memory.remember() — the durable-memory classifier.\nProduced by the gateway with auto_route=\"memory\" + response_format.",
+      "properties": {
+        "is_durable": {
+          "description": "True only if the user's message STATES a fact/preference worth persisting across runs (e.g. 'My mom's birthday is 15 May 2026'). False for questions, commands, or requests.",
+          "title": "Is Durable",
+          "type": "boolean"
+        },
+        "kind": {
+          "default": "none",
+          "enum": [
+            "fact",
+            "preference",
+            "none"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "default": "",
+          "description": "Canonical third-person sentence to store, e.g. \"Mom's birthday is on 15 May 2026\". Empty when is_durable is false.",
+          "title": "Value",
+          "type": "string"
+        },
+        "keywords": {
+          "description": "Lowercase salient keywords for retrieval (entities, dates, nouns).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Keywords",
+          "type": "array"
+        }
+      },
+      "required": [
+        "is_durable"
+      ],
+      "title": "RememberResult",
+      "type": "object"
+    },
+    "PerceptionOutput": {
+      "$defs": {
+        "Goal": {
+          "description": "One atomic sub-goal of the user's request.",
+          "properties": {
+            "id": {
+              "title": "Id",
+              "type": "integer"
+            },
+            "text": {
+              "title": "Text",
+              "type": "string"
+            },
+            "status": {
+              "default": "open",
+              "enum": [
+                "open",
+                "done"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "attach_artifact_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "If this goal needs the bytes of a previously stored artifact (extraction/synthesis over fetched content), the id of that artifact.",
+              "title": "Attach Artifact Id"
+            }
+          },
+          "required": [
+            "id",
+            "text"
+          ],
+          "title": "Goal",
+          "type": "object"
+        }
+      },
+      "description": "The full, re-stated goal list with updated statuses (model returns all goals).",
+      "properties": {
+        "goals": {
+          "items": {
+            "$ref": "#/$defs/Goal"
+          },
+          "minItems": 1,
+          "title": "Goals",
+          "type": "array"
+        }
+      },
+      "required": [
+        "goals"
+      ],
+      "title": "PerceptionOutput",
+      "type": "object"
+    },
+    "DecisionOutput": {
+      "description": "Exactly one of two moves: call a tool, or answer.\nSingle typed object (discriminated by `type`) so the gateway's structured\noutput works uniformly across providers.",
+      "properties": {
+        "type": {
+          "enum": [
+            "TOOL_CALL",
+            "ANSWER"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "reasoning": {
+          "default": "",
+          "description": "One short sentence of justification.",
+          "title": "Reasoning",
+          "type": "string"
+        },
+        "tool": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Tool name when type==TOOL_CALL.",
+          "title": "Tool"
+        },
+        "args": {
+          "additionalProperties": true,
+          "description": "Tool arguments when type==TOOL_CALL.",
+          "title": "Args",
+          "type": "object"
+        },
+        "answer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Final answer text when type==ANSWER.",
+          "title": "Answer"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "DecisionOutput",
+      "type": "object"
+    }
+  },
+  "examples": {
+    "queryA": {
+      "remember": {
+        "is_durable": false,
+        "kind": "none",
+        "value": "",
+        "keywords": []
+      },
+      "perception_iter2": {
+        "goals": [
+          {
+            "id": 1,
+            "text": "Fetch the Wikipedia page for Claude Shannon",
+            "status": "done",
+            "attach_artifact_id": null
+          },
+          {
+            "id": 2,
+            "text": "Extract birth date, death date, and three contributions",
+            "status": "open",
+            "attach_artifact_id": "art:09ff0a67fe264eb9"
+          }
+        ]
+      },
+      "decision_fetch": {
+        "type": "TOOL_CALL",
+        "reasoning": "need the page",
+        "tool": "fetch_url",
+        "args": {
+          "url": "https://en.wikipedia.org/wiki/Claude_Shannon"
+        },
+        "answer": null
+      },
+      "decision_answer": {
+        "type": "ANSWER",
+        "reasoning": "extracted from attached page",
+        "tool": null,
+        "args": {},
+        "answer": "Birth date: April 30, 1916. Death date: February 24, 2001. Contributions: (1) A Mathematical Theory of Communication (1948); (2) the bit and entropy; (3) the Shannon limit."
+      }
+    },
+    "queryB": {
+      "perception": {
+        "goals": [
+          {
+            "id": 1,
+            "text": "Find 3 family-friendly things to do in Tokyo",
+            "status": "done",
+            "attach_artifact_id": null
+          },
+          {
+            "id": 2,
+            "text": "Check Saturday's weather in Tokyo",
+            "status": "done",
+            "attach_artifact_id": null
+          },
+          {
+            "id": 3,
+            "text": "Choose the most appropriate activity given the weather",
+            "status": "open",
+            "attach_artifact_id": null
+          }
+        ]
+      },
+      "decision_search": {
+        "type": "TOOL_CALL",
+        "reasoning": "",
+        "tool": "web_search",
+        "args": {
+          "query": "family-friendly things to do in Tokyo this weekend",
+          "max_results": 5
+        },
+        "answer": null
+      },
+      "decision_answer": {
+        "type": "ANSWER",
+        "reasoning": "",
+        "tool": null,
+        "args": {},
+        "answer": "Given Saturday's patchy rain, the indoor Tsukiji sushi class is most appropriate."
+      }
+    },
+    "queryC": {
+      "remember": {
+        "is_durable": true,
+        "kind": "fact",
+        "value": "Mom's birthday is on 15 May 2026",
+        "keywords": [
+          "mom",
+          "birthday",
+          "may",
+          "2026"
+        ]
+      },
+      "decision_create": {
+        "type": "TOOL_CALL",
+        "reasoning": "",
+        "tool": "create_file",
+        "args": {
+          "path": "reminders/mom_birthday_2026.txt",
+          "content": "Reminder: Mom's birthday 15 May 2026"
+        },
+        "answer": null
+      },
+      "run2_answer": {
+        "type": "ANSWER",
+        "reasoning": "",
+        "tool": null,
+        "args": {},
+        "answer": "Mom's birthday is on 15 May 2026."
+      }
+    },
+    "queryD": {
+      "perception_synth": {
+        "goals": [
+          {
+            "id": 1,
+            "text": "Search for Python asyncio best practices",
+            "status": "done",
+            "attach_artifact_id": null
+          },
+          {
+            "id": 2,
+            "text": "Fetch the top 3 results",
+            "status": "done",
+            "attach_artifact_id": null
+          },
+          {
+            "id": 3,
+            "text": "Synthesise the common advice into a numbered list",
+            "status": "open",
+            "attach_artifact_id": "art:abc1"
+          }
+        ]
+      },
+      "decision_answer": {
+        "type": "ANSWER",
+        "reasoning": "",
+        "tool": null,
+        "args": {},
+        "answer": "1. Use asyncio.run() as entry point. 2. Prefer gather/TaskGroup. 3. Avoid blocking calls; use asyncio.to_thread(). 4. Use timeouts. 5. Limit concurrency with semaphores."
+      }
+    }
+  }
+}
